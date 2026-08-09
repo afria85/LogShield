@@ -15,6 +15,19 @@ export const tokenRules: Rule[] = [
       /-----BEGIN OPENSSH PRIVATE KEY-----[\s\S]*?-----END OPENSSH PRIVATE KEY-----/g,
     replace: () => "<REDACTED_PRIVATE_KEY_BLOCK>",
   },
+  // A truncated log can contain a private-key header without its END line.
+  // Once a definitive header is present, retain no following key material.
+  {
+    name: "UNTERMINATED_PRIVATE_KEY_BLOCK",
+    pattern:
+      /-----BEGIN\s+(?:(?:RSA|EC|DSA)\s+)?(?:ENCRYPTED\s+)?PRIVATE\s+KEY-----[\s\S]*$/gi,
+    replace: () => "<REDACTED_PRIVATE_KEY_BLOCK>",
+  },
+  {
+    name: "UNTERMINATED_OPENSSH_PRIVATE_KEY_BLOCK",
+    pattern: /-----BEGIN OPENSSH PRIVATE KEY-----[\s\S]*$/g,
+    replace: () => "<REDACTED_PRIVATE_KEY_BLOCK>",
+  },
   {
     name: "PRIVATE_KEY_HEADER",
     pattern:

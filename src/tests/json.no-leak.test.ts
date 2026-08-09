@@ -35,6 +35,21 @@ describe("JSON contract - no secret leakage", () => {
     expect(result.output).toBe("");
   });
 
+  it("serialized output does not expose suffixes from escaped or delimiter-containing passwords", () => {
+    const input = [
+      'password="first\\"second"',
+      "password=third,fourth]fifth",
+    ].join("\n");
+
+    const json = JSON.stringify(sanitizeLog(input));
+
+    expect(json).not.toContain("first");
+    expect(json).not.toContain("second");
+    expect(json).not.toContain("third");
+    expect(json).not.toContain("fourth");
+    expect(json).not.toContain("fifth");
+  });
+
   it("scanLog is safe to serialize and only returns rule names", () => {
     const input = "token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.SECRET.SECRET\n";
 

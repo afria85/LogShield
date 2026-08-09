@@ -153,7 +153,8 @@ async function main() {
   const { flags, positionals, unknownFlags } = parseArgs(rawArgs);
 
   if (unknownFlags.length > 0) {
-    exitUsageError(`Unknown flag: ${unknownFlags[0]}`);
+    // Do not echo supplied arguments: a malformed flag can contain a secret.
+    exitUsageError("Unknown flag");
   }
 
   if (flags.has("--help")) {
@@ -169,6 +170,10 @@ async function main() {
   const command = positionals[0];
   if (command !== "scan") {
     exitUsageError("Unknown command");
+  }
+
+  if (positionals.length > 2) {
+    exitUsageError("Too many arguments");
   }
 
   const file = positionals[1];

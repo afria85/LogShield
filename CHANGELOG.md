@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.8.2
+
+### Fixed
+
+- Unterminated PEM and OpenSSH private-key blocks now redact the header and all following block material instead of allowing the body to reach output
+- Password values containing escaped quotes now redact as one complete value instead of exposing a suffix
+- Unquoted password values now retain no punctuation-delimited suffixes
+- Unknown-flag and input-file diagnostics no longer echo supplied argument text
+- Invocations with more than one file argument now fail deterministically with exit code `2` instead of ignoring later inputs
+
+### Compatibility
+
+- `logshield scan [file]` continues to support zero or one optional file; multi-file invocation was never a supported input mode
+
 ## v0.8.1
 
 ### Docs

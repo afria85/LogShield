@@ -70,11 +70,39 @@ sk_test_1234567890abcdefghijklmnopqrstuvwxyz
     expect(result.matches[0].rule).toBe("PASSWORD");
   });
 
+  it("default: redacts complete quoted password values containing escaped quotes", () => {
+    const input = 'password="first\\"second"';
+    const result = sanitizeLog(input);
+
+    expect(result.output).toBe('password="<REDACTED_PASSWORD>"');
+    expect(result.output).not.toContain("second");
+    expect(result.matches[0].rule).toBe("PASSWORD");
+  });
+
+  it("default: redacts complete unquoted password values containing delimiters", () => {
+    const input = "password=first,second]third";
+    const result = sanitizeLog(input);
+
+    expect(result.output).toBe("password=<REDACTED_PASSWORD>");
+    expect(result.output).not.toContain("second");
+    expect(result.output).not.toContain("third");
+    expect(result.matches[0].rule).toBe("PASSWORD");
+  });
+
   it("default: redacts JSON password fields", () => {
     const input = `{"password": "secret value"}`;
     const result = sanitizeLog(input);
 
     expect(result.output).toBe('{"password": "<REDACTED_PASSWORD>"}');
+    expect(result.matches[0].rule).toBe("PASSWORD");
+  });
+
+  it("default: redacts complete JSON password values containing escaped quotes", () => {
+    const input = '{"password":"first\\"second"}';
+    const result = sanitizeLog(input);
+
+    expect(result.output).toBe('{"password":"<REDACTED_PASSWORD>"}');
+    expect(result.output).not.toContain("second");
     expect(result.matches[0].rule).toBe("PASSWORD");
   });
 

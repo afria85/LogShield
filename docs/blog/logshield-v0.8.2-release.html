@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="v0.8.2 closes edge-case secret leak paths in malformed private-key blocks, password values, and CLI diagnostics without changing the JSON schema or adding flags." />
+  <title>LogShield v0.8.2: Redaction Boundary Hardening - LogShield Blog</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16.png">
+  <meta name="theme-color" content="#00E5A0">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://logshield.dev/blog/logshield-v0.8.2-release.html">
+  <meta property="og:title" content="LogShield v0.8.2: Redaction Boundary Hardening - LogShield Blog">
+  <meta property="og:description" content="v0.8.2 closes edge-case secret leak paths in malformed private-key blocks, password values, and CLI diagnostics without changing the JSON schema or adding flags.">
+  <meta property="og:image" content="https://logshield.dev/assets/og-image.png">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LogShield v0.8.2: Redaction Boundary Hardening - LogShield Blog">
+  <meta name="twitter:description" content="v0.8.2 closes edge-case secret leak paths in malformed private-key blocks, password values, and CLI diagnostics without changing the JSON schema or adding flags.">
+
+    <meta name="twitter:image" content="https://logshield.dev/assets/og-image.png">
+<meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://logshield.dev/blog/logshield-v0.8.2-release.html">
+
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-LNQ12MZ7TM"></script>
+  <script defer src="/assets/ga.js"></script>
+
+  <!-- Styles - External CSS like main page -->
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+
+<header id="header">
+  <div class="header-inner">
+    <a href="/" class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 3L4 8.5V15C4 22.18 9.1 28.85 16 31C22.9 28.85 28 22.18 28 15V8.5L16 3Z" stroke="url(#logo-gradient)" stroke-width="2" fill="none"/>
+          <path d="M11 16L14 19L21 12" stroke="url(#check-gradient)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="logo-gradient" x1="4" y1="3" x2="28" y2="31">
+              <stop stop-color="#00E5A0"/>
+              <stop offset="1" stop-color="#00D4FF"/>
+            </linearGradient>
+            <linearGradient id="check-gradient" x1="11" y1="12" x2="21" y2="19">
+              <stop stop-color="#00E5A0"/>
+              <stop offset="1" stop-color="#00D4FF"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span>LogShield</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+        <span class="nav-toggle-lines" aria-hidden="true"></span>
+      </button>
+      <div class="nav-links" id="navLinks">
+        <a href="/">Home</a>
+        <a href="../docs.html">Docs</a>
+        <a href="./">Blog</a>
+        <a href="https://github.com/afria85/LogShield" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="nav-cta" href="https://github.com/sponsors/afria85" target="_blank" rel="noopener noreferrer">Donate</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main class="article-layout">
+  <article>
+    <div class="article-header">
+      <a href="./" class="article-back">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back to Blog
+      </a>
+      <h1 class="article-title">LogShield v0.8.2: Redaction Boundary Hardening</h1>
+      <div class="article-meta">
+        <span class="article-date">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          August 9, 2026
+        </span>
+        <span class="article-reading-time">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          2 min read
+        </span>
+      </div>
+    </div>
+
+    <div class="article-content">
+<p>v0.8.2 is a security maintenance release.</p>
+
+<p>It does not add CLI flags, change the JSON result schema, or expand LogShield into heuristic secret detection. The release hardens the existing redaction boundary in cases where malformed or unusual input could previously leave part of a supported secret value in output.</p>
+
+<h2>What changed</h2>
+
+<h3>Unterminated private-key blocks</h3>
+
+<p>A log can be truncated after a PEM or OpenSSH private-key header and before its closing <code>END</code> line. In v0.8.2, once LogShield sees a supported private-key header, it redacts the header and all following block material when the closing line is missing.</p>
+
+<p>The output marker remains <code>&lt;REDACTED_PRIVATE_KEY_BLOCK&gt;</code>.</p>
+
+<h3>Complete password values</h3>
+
+<p>Password fields now treat escaped quotes as part of a quoted value. This preserves valid JSON string boundaries while ensuring the entire password is replaced.</p>
+
+<p>For unquoted password fields, punctuation within the same non-whitespace token no longer leaves a raw suffix in output.</p>
+
+<h3>Safe CLI diagnostics</h3>
+
+<p>Usage and input-file errors now use deterministic generic messages. LogShield no longer reflects a supplied unknown flag or input-file path back to stderr, which prevents an accidental secret in a command argument from being copied into CI or terminal logs.</p>
+
+<h3>Explicit single-file behavior</h3>
+
+<p><code>logshield scan [file]</code> accepts stdin or one optional file. Extra positional file arguments now fail with exit code <code>2</code> instead of being ignored.</p>
+
+<h2>What did not change</h2>
+
+<p>The normal CLI and machine-readable contracts remain stable:</p>
+
+<pre><code><span class="code-cmd">logshield</span> scan
+<span class="code-cmd">logshield</span> scan <span class="code-flag">--dry-run</span>
+<span class="code-cmd">logshield</span> scan <span class="code-flag">--json</span>
+<span class="code-cmd">logshield</span> scan <span class="code-flag">--json</span> <span class="code-flag">--dry-run</span></code></pre>
+
+<p>- <code>--dry-run --json</code> still emits an empty <code>output</code> field and rule-name-only matches. - <code>--dry-run --summary</code> remains supported and continues to use the dry-run reporting contract. - Exit code <code>1</code> remains reserved for <code>--fail-on-detect</code> when a detection occurs. - Default and strict rule coverage remain documented separately; this release does not add broad new detection patterns.</p>
+
+<h2>Verification</h2>
+
+<p>The release gate covers typechecking, the full regression suite, and a dry-run package inspection. The v0.8.2 release also verifies that private-key bodies, password suffixes, JSON output, and CLI diagnostics do not expose the test sentinels used by the regression cases.</p>
+
+<h2>Upgrade</h2>
+
+<pre><code><span class="code-cmd">npm</span> install <span class="code-flag">-g</span> <span class="code-cmd">logshield</span>-cli@0.8.2</code></pre>
+
+<p>For CI, the recommended detection gate remains:</p>
+
+<pre><code><span class="code-cmd">logshield</span> scan <span class="code-flag">--dry-run</span> <span class="code-flag">--fail-on-detect</span> <span class="code-pipe">&lt;</span> <span class="code-file">logs.txt</span></code></pre>
+
+<p>v0.8.2 is deliberately a patch release: it closes concrete leak paths while preserving LogShield's deterministic, local, rule-based design.</p>
+    </div>
+  </article>
+</main>
+
+<!-- Back to Top Button - same as main page -->
+<button class="back-to-top" id="backToTop" aria-label="Back to top">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="18 15 12 9 6 15"/>
+  </svg>
+</button>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-left">
+      <a href="/" class="footer-logo">LogShield</a>
+      <span class="footer-copy">2025 LogShield - <a href="https://github.com/afria85/LogShield/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="footer-license">Apache-2.0 License</a></span>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/afria85/LogShield" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="../docs.html">Documentation</a>
+      <a href="https://github.com/sponsors/afria85" target="_blank" rel="noopener noreferrer">Donate</a>
+    </div>
+  </div>
+</footer>
+
+<!-- Scripts - External JS like main page -->
+<script defer src="../main.js"></script>
+
+</body>
+</html>

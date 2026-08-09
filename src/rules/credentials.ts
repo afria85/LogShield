@@ -11,13 +11,14 @@ export const credentialRules: Rule[] = [
     // Supports quoted keys/values and JSON forms:
     //   password="secret value"        -> password="<REDACTED_PASSWORD>"
     //   "password": "secret value"    -> "password": "<REDACTED_PASSWORD>"
-    // NOTE: for unquoted values, we stop at whitespace and common JSON delimiters.
+    // For unquoted values, consume the full non-whitespace token. Delimiter-like
+    // characters can be part of a password and must not leave a raw suffix.
     pattern:
-      /\b(["']?password["']?)(\s*[:=]\s*)(?:(["'])([^"'\r\n]*?)\3|([^\s,}\]]+))/gi,
+      /\b(["']?password["']?)(\s*[:=]\s*)(?:(")(?:(?:\\.)|[^"\\\r\n])*\3|(')(?:(?:\\.)|[^'\\\r\n])*\4|([^\s]+))/gi,
     replace: (_match, _ctx, groups) => {
       const key = groups[0];
       const delim = groups[1];
-      const quote = groups[2];
+      const quote = groups[2] || groups[3];
 
       if (quote) {
         return `${key}${delim}${quote}<REDACTED_PASSWORD>${quote}`;
