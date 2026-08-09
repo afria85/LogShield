@@ -25,15 +25,17 @@ describe("regex safety regression coverage", () => {
     expect(result.matches).toEqual([{ rule: "PASSWORD" }]);
   });
 
-  it("handles an unterminated private-key block near the input cap without scanning past the cap", () => {
+  it("redacts an unterminated private-key block near the input cap", () => {
     const header = "-----BEGIN PRIVATE KEY-----\n";
     const bodyChunk = `${"A".repeat(4096)}\n`;
     const input = header + repeatToLength(bodyChunk, MAX_INPUT_SIZE - header.length);
 
     const result = sanitizeLog(input);
 
-    expect(result.output.startsWith("<REDACTED_PRIVATE_KEY_HEADER>\n")).toBe(true);
-    expect(result.matches.some((m) => m.rule === "PRIVATE_KEY_HEADER")).toBe(true);
+    expect(result.output).toBe("<REDACTED_PRIVATE_KEY_BLOCK>");
+    expect(
+      result.matches.some((m) => m.rule === "UNTERMINATED_PRIVATE_KEY_BLOCK")
+    ).toBe(true);
     expect(result.matches.some((m) => m.rule === "PRIVATE_KEY_BLOCK")).toBe(false);
   });
 

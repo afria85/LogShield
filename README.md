@@ -194,7 +194,7 @@ npm install -g logshield-cli
 logshield scan [file]
 ```
 
-If a file is provided, LogShield reads from that file. If no file is provided and input is piped, LogShield automatically reads from **STDIN**.
+If a file is provided, LogShield reads from that file. If no file is provided and input is piped, LogShield automatically reads from **STDIN**. Only one optional file is accepted; extra positional arguments exit with code `2`.
 
 Note: the npm package ships the CLI only; there is no supported JS API surface.
 

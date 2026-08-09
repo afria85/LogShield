@@ -29,7 +29,19 @@ describe("CLI flag validation", () => {
 
     expect(status).toBe(2);
     expect(stdout).toBe("");
-    expect(stderr).toContain("Unknown flag: --nope");
+    expect(stderr).toBe("Unknown flag\n");
+  });
+
+  it("does not echo a secret-like unknown flag in diagnostics", () => {
+    const { stdout, stderr, status } = runCli(
+      ["scan", "--token=LOGSHIELD_AUDIT_SENTINEL"],
+      "password=secret123\n"
+    );
+
+    expect(status).toBe(2);
+    expect(stdout).toBe("");
+    expect(stderr).toBe("Unknown flag\n");
+    expect(stderr).not.toContain("LOGSHIELD_AUDIT_SENTINEL");
   });
 
   it("rejects an overlong line with exit code 2 and a deterministic error", () => {
@@ -74,6 +86,37 @@ describe("CLI flag validation", () => {
     } finally {
       fs.rmSync(file, { force: true });
     }
+  });
+
+  it("rejects multiple file arguments instead of ignoring later inputs", () => {
+    const first = path.join(os.tmpdir(), `logshield-first-${process.pid}.log`);
+    const second = path.join(os.tmpdir(), `logshield-second-${process.pid}.log`);
+    fs.writeFileSync(first, "password=first-secret\n", "utf8");
+    fs.writeFileSync(second, "password=second-secret\n", "utf8");
+
+    try {
+      const { stdout, stderr, status } = runCli(["scan", first, second]);
+
+      expect(status).toBe(2);
+      expect(stdout).toBe("");
+      expect(stderr).toBe("Too many arguments\n");
+    } finally {
+      fs.rmSync(first, { force: true });
+      fs.rmSync(second, { force: true });
+    }
+  });
+
+  it("does not echo a secret-like missing file path in diagnostics", () => {
+    const missingFile = path.join(
+      os.tmpdir(),
+      `LOGSHIELD_FILE_PATH_SENTINEL-${process.pid}.log`
+    );
+    const { stdout, stderr, status } = runCli(["scan", missingFile]);
+
+    expect(status).toBe(2);
+    expect(stdout).toBe("");
+    expect(stderr).toBe("Input file not found\n");
+    expect(stderr).not.toContain("LOGSHIELD_FILE_PATH_SENTINEL");
   });
 
   it("--quiet suppresses the dry-run human report", () => {

@@ -116,12 +116,18 @@ describe("LogShield sanitizeLog (modern tokens)", () => {
     expect(result.matches.map((m) => m.rule)).toEqual(["PRIVATE_KEY_BLOCK"]);
   });
 
-  it("redacts dangling ENCRYPTED PRIVATE KEY headers (no END line)", () => {
-    const input = "-----BEGIN ENCRYPTED PRIVATE KEY-----";
+  it("redacts unterminated ENCRYPTED PRIVATE KEY blocks", () => {
+    const input = [
+      "-----BEGIN ENCRYPTED PRIVATE KEY-----",
+      "LOGSHIELD_PRIVATE_KEY_BODY_SENTINEL",
+    ].join("\n");
     const result = sanitizeLog(input);
 
-    expect(result.output).toBe("<REDACTED_PRIVATE_KEY_HEADER>");
-    expect(result.matches.map((m) => m.rule)).toEqual(["PRIVATE_KEY_HEADER"]);
+    expect(result.output).toBe("<REDACTED_PRIVATE_KEY_BLOCK>");
+    expect(result.output).not.toContain("LOGSHIELD_PRIVATE_KEY_BODY_SENTINEL");
+    expect(result.matches.map((m) => m.rule)).toEqual([
+      "UNTERMINATED_PRIVATE_KEY_BLOCK",
+    ]);
   });
   it("redacts OpenSSH private key blocks", () => {
     const input = [
@@ -138,12 +144,18 @@ describe("LogShield sanitizeLog (modern tokens)", () => {
     ]);
   });
 
-  it("redacts dangling private key headers (no END line)", () => {
-    const input = "-----BEGIN PRIVATE KEY-----";
+  it("redacts unterminated OpenSSH private key blocks", () => {
+    const input = [
+      "-----BEGIN OPENSSH PRIVATE KEY-----",
+      "LOGSHIELD_OPENSSH_KEY_BODY_SENTINEL",
+    ].join("\n");
     const result = sanitizeLog(input);
 
-    expect(result.output).toBe("<REDACTED_PRIVATE_KEY_HEADER>");
-    expect(result.matches.map((m) => m.rule)).toEqual(["PRIVATE_KEY_HEADER"]);
+    expect(result.output).toBe("<REDACTED_PRIVATE_KEY_BLOCK>");
+    expect(result.output).not.toContain("LOGSHIELD_OPENSSH_KEY_BODY_SENTINEL");
+    expect(result.matches.map((m) => m.rule)).toEqual([
+      "UNTERMINATED_OPENSSH_PRIVATE_KEY_BLOCK",
+    ]);
   });
 
   it("does not redact lookalikes that fail length constraints", () => {

@@ -50,4 +50,19 @@ describe("CLI output contracts", () => {
     // No raw secret leakage via JSON serialization.
     expect(stdout).not.toContain("SECRET");
   });
+
+  it("does not leak password suffixes in normal JSON output", () => {
+    const { stdout, stderr, status } = runCli(
+      ["scan", "--json"],
+      'password="first\\"second"\npassword=third,fourth]fifth\n'
+    );
+
+    expect(status).toBe(0);
+    expect(stderr).toBe("");
+    expect(stdout).not.toContain("first");
+    expect(stdout).not.toContain("second");
+    expect(stdout).not.toContain("third");
+    expect(stdout).not.toContain("fourth");
+    expect(stdout).not.toContain("fifth");
+  });
 });

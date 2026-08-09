@@ -14,9 +14,14 @@ export async function readInput(
 ): Promise<string> {
   if (file) {
     if (!fs.existsSync(file)) {
-      throw new Error(`File not found: ${file}`);
+      throw new Error("Input file not found");
     }
-    return fs.readFileSync(file, "utf8");
+
+    try {
+      return fs.readFileSync(file, "utf8");
+    } catch {
+      throw new Error("Unable to read input file");
+    }
   }
 
   const stdin = (opts?.stdin ?? process.stdin) as ReadableLike;
